@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Landing zone append-only hasil extract incremental dari schema oltp (olist_dwh.el).
+      Setiap baris = satu versi baris OLTP + kolom _loaded_at. Tidak pernah di-update/dihapus.
+    schema: raw
+    tables:
+      - name: orders
+      - name: customers
+        description: Histori versi customer — sumber dim_customer (SCD2).
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: products
+      - name: sellers
+      - name: product_category_name_translation
+      - name: geolocation
+
+  - name: oltp
+    description: Sistem transaksi. Hanya dibaca oleh test rekonsiliasi OLTP vs marts.
+    schema: oltp
+    tables:
+      - name: orders
+      - name: order_items

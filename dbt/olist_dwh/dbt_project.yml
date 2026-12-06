@@ -1,0 +1,41 @@
+name: olist_dwh
+version: "1.0.0"
+config-version: 2
+profile: olist_dwh
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+flags:
+  send_anonymous_usage_stats: false
+  use_colors: false
+  partial_parse: true
+
+models:
+  olist_dwh:
+    # raw → staging: 1 view per tabel sumber (versi terbaru per key, rename, cast, trim)
+    staging:
+      +schema: staging
+      +materialized: view
+    # staging → intermediate: agregasi bantu untuk grain order
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    # star schema — satu-satunya layer yang dibaca Grafana (user read-only grafana_ro)
+    marts:
+      +schema: marts
+      +materialized: table
+      # sort/window di atas jutaan baris staging: beri memori lebih agar tidak tumpah ke disk
+      # (berlaku hanya di transaksi model ini)
+      +pre-hook: "set local work_mem = '384MB'"
+      +grants:
+        select: ["grafana_ro"]
+
+data_tests:
+  olist_dwh:
+    # baris yang gagal disimpan di schema dq_audit agar bisa diperiksa dari notebook
+    +store_failures: true
+    +schema: dq_audit

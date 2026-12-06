@@ -1,0 +1,614 @@
+{
+  "uid": "olist-kpi",
+  "title": "Olist DWH — KPI (marts)",
+  "description": "Modul 9: dashboard KPI dari star schema Olist (schema marts, user read-only grafana_ro).",
+  "tags": [
+    "olist",
+    "dwh",
+    "modul-9"
+  ],
+  "timezone": "utc",
+  "editable": false,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-1y/d",
+    "to": "now/d"
+  },
+  "refresh": "",
+  "schemaVersion": 39,
+  "version": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "state",
+        "label": "State",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "olist-marts"
+        },
+        "query": "select distinct customer_state from marts.dim_customer where customer_state is not null order by 1",
+        "definition": "select distinct customer_state from marts.dim_customer where customer_state is not null order by 1",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "GMV (BRL) · BQ1",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select sum(gmv) as \"GMV\"\nfrom marts.agg_daily_sales\nwhere $__timeFilter(sale_date)\n  and customer_state in ($state)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyBRL",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Jumlah order · BQ1",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select sum(orders) as \"Order\"\nfrom marts.agg_daily_sales\nwhere $__timeFilter(sale_date)\n  and customer_state in ($state)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "AOV (BRL) · BQ5",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select sum(f.order_value) / nullif(count(*), 0) as \"AOV\"\nfrom marts.fact_order f\njoin marts.dim_customer c using (customer_sk)\nwhere $__timeFilter(f.purchase_ts)\n  and f.order_status not in ('canceled', 'unavailable')\n  and c.customer_state in ($state)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyBRL",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Late delivery rate · BQ6",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select 100.0 * avg(f.is_late::int) as \"Late rate %\"\nfrom marts.fact_order f\njoin marts.dim_customer c using (customer_sk)\nwhere $__timeFilter(f.purchase_ts)\n  and f.is_delivered\n  and c.customer_state in ($state)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "GMV harian · BQ1",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "Dari agg_daily_sales (agregat harian × state) agar responsif di preset large.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "select $__timeGroupAlias(sale_date, '1d'),\n       sum(gmv) as \"GMV\"\nfrom marts.agg_daily_sales\nwhere $__timeFilter(sale_date)\n  and customer_state in ($state)\ngroup by 1\norder by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyBRL",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Late rate per state · BQ6",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select c.customer_state                    as state,\n       100.0 * avg(f.is_late::int)         as \"Late rate %\"\nfrom marts.fact_order f\njoin marts.dim_customer c using (customer_sk)\nwhere $__timeFilter(f.purchase_ts)\n  and f.is_delivered\n  and c.customer_state in ($state)\ngroup by 1\norder by 2 desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "state",
+        "showValue": "always",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "xTickLabelSpacing": 0
+      }
+    },
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "Review: terlambat vs tepat waktu · BQ7",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 6,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select case when f.is_late then 'Terlambat' else 'Tepat waktu' end as status_kirim,\n       avg(f.review_score) as \"Avg review score\"\nfrom marts.fact_order f\njoin marts.dim_customer c using (customer_sk)\nwhere $__timeFilter(f.purchase_ts)\n  and f.is_delivered\n  and f.review_score is not null\n  and c.customer_state in ($state)\ngroup by 1\norder by 1 desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "min": 0,
+          "max": 5,
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "status_kirim",
+        "showValue": "always",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "xTickLabelSpacing": 0
+      }
+    },
+    {
+      "id": 8,
+      "type": "piechart",
+      "title": "Payment mix · BQ9",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 18,
+        "y": 12,
+        "w": 6,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select sum(p.payment_value) filter (where p.payment_type = 'credit_card') as credit_card,\n       sum(p.payment_value) filter (where p.payment_type = 'boleto')      as boleto,\n       sum(p.payment_value) filter (where p.payment_type = 'voucher')     as voucher,\n       sum(p.payment_value) filter (where p.payment_type = 'debit_card')  as debit_card\nfrom marts.fact_order_payment p\njoin marts.dim_customer c using (customer_sk)\nwhere $__timeFilter(p.purchase_ts)\n  and c.customer_state in ($state)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyBRL",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "credit_card"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "boleto"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "voucher"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "debit_card"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d28e05"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "pieType": "donut",
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Cancellation rate bulanan · BQ10",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "olist-marts"
+      },
+      "description": "Bulan tidak punya panjang tetap, jadi memakai date_trunc('month'), bukan macro interval.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "olist-marts"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "select date_trunc('month', f.purchase_ts) as time,\n       100.0 * avg(f.is_canceled::int)     as \"Cancellation rate %\"\nfrom marts.fact_order f\njoin marts.dim_customer c using (customer_sk)\nwhere $__timeFilter(f.purchase_ts)\n  and c.customer_state in ($state)\ngroup by 1\norder by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    }
+  ]
+}

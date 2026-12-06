@@ -1,0 +1,14 @@
+# Dipakai dengan DBT_PROFILES_DIR=dbt/olist_dwh (diset otomatis oleh olist_dwh.dbt_runner).
+olist_dwh:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DWH_HOST', 'localhost') }}"
+      port: "{{ env_var('DWH_PORT', '5437') | as_number }}"
+      user: "{{ env_var('DWH_USER', 'dwh') }}"
+      password: "{{ env_var('DWH_PASSWORD', 'dwh') }}"
+      dbname: "{{ env_var('DWH_DB', 'olist') }}"
+      schema: marts
+      threads: 4
+      connect_timeout: 30

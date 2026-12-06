@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Olist zip + CSV (±170 MB) — diunduh dari Kaggle oleh notebooks/00_setup_environment.ipynb
+data/
+
+# dbt artefacts
+dbt/olist_dwh/target/
+dbt/olist_dwh/dbt_packages/
+dbt/olist_dwh/logs/
+logs/
+
+# PRD modul (dokumen pribadi, tidak dipublikasikan)
+/Modul 9 — Data Warehouse & Analytics Engineering Olist.md

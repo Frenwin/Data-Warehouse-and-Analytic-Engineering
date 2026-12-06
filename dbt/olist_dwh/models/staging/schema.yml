@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: Versi terbaru setiap order (rename, cast, lower/trim status).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests: [not_null]
+      - name: purchase_ts
+        data_tests: [not_null]
+
+  - name: stg_customers
+    description: Versi terbaru setiap customer_id. customer_unique_id = identitas orang.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+
+  - name: stg_order_items
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, order_item_id]
+    columns:
+      - name: product_id
+        data_tests: [not_null]
+      - name: seller_id
+        data_tests: [not_null]
+
+  - name: stg_order_payments
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, payment_sequential]
+
+  - name: stg_order_reviews
+    description: Key = (review_id, order_id) karena review_id Olist bisa muncul di beberapa order.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [review_id, order_id]
+
+  - name: stg_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category_name_en
+        data_tests: [not_null]
+
+  - name: stg_sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: stg_product_category_translation
+    columns:
+      - name: category_name_pt
+        data_tests: [unique, not_null]
+
+  - name: stg_geolocation
+    columns:
+      - name: geolocation_id
+        data_tests: [unique, not_null]

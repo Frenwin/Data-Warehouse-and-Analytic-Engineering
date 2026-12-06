@@ -1,0 +1,170 @@
+version: 2
+
+models:
+  # ------------------------------------------------------------------ dimensi
+  - name: dim_date
+    description: Kalender 2016–2030 dari generate_series + unknown member (-1). Role-playing untuk 5 milestone.
+    columns:
+      - name: date_sk
+        description: int YYYYMMDD
+        data_tests: [unique, not_null]
+
+  - name: dim_customer
+    description: SCD Type 2 per customer_unique_id; versi baru setiap kota/state berubah.
+    columns:
+      - name: customer_sk
+        description: md5(customer_unique_id + valid_from); '-1' = unknown
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+      - name: valid_to
+        data_tests: [not_null]
+
+  - name: dim_product
+    description: SCD Type 1. Kategori null → 'unknown'.
+    columns:
+      - name: product_sk
+        data_tests: [unique, not_null]
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category_name_en
+        data_tests: [not_null]
+
+  - name: dim_seller
+    description: SCD Type 1.
+    columns:
+      - name: seller_sk
+        data_tests: [unique, not_null]
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  # ------------------------------------------------------------------ fakta
+  - name: fact_order_item
+    description: Transaction fact, grain 1 item dalam 1 order. Menjawab BQ1, BQ2, BQ3, BQ5, BQ8.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, order_item_id]
+    columns:
+      - name: product_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_product'), field: product_sk}
+      - name: seller_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_seller'), field: seller_sk}
+      - name: customer_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_customer'), field: customer_sk}
+      - name: purchase_date_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_sk}
+      - name: price
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments: {expression: "> 0"}
+      - name: freight_value
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments: {expression: ">= 0"}
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [created, approved, invoiced, processing, shipped, delivered, canceled, unavailable]
+
+  - name: fact_order
+    description: Accumulating snapshot, grain 1 order. Menjawab BQ4, BQ6, BQ7, BQ10.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_customer'), field: customer_sk}
+      - name: purchase_date_sk
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_sk}
+      - name: approved_date_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_sk}
+      - name: carrier_date_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_sk}
+      - name: delivered_date_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_sk}
+      - name: estimated_date_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_sk}
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [created, approved, invoiced, processing, shipped, delivered, canceled, unavailable]
+      - name: delivery_days
+        description: Aturan bisnis delivered_ts >= purchase_ts
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments: {expression: ">= 0"}
+              config:
+                where: "delivery_days is not null"
+      - name: review_score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+
+  - name: fact_order_payment
+    description: Transaction fact (opsional), grain 1 baris pembayaran. Menjawab BQ9.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, payment_sequential]
+    columns:
+      - name: customer_sk
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_customer'), field: customer_sk}
+      - name: purchase_date_sk
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_sk}
+      - name: payment_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [credit_card, boleto, voucher, debit_card, not_defined]
+      - name: payment_value
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments: {expression: ">= 0"}
+
+  - name: agg_daily_sales
+    description: Agregat GMV harian × state untuk panel time series Grafana.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [sale_date, customer_state]

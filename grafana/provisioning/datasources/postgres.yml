@@ -1,0 +1,23 @@
+# Datasource PostgreSQL → schema marts dengan user read-only (lihat sql/00_init.sql)
+apiVersion: 1
+
+datasources:
+  - name: Olist DWH (marts)
+    uid: olist-marts
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: grafana_ro
+    isDefault: true
+    editable: false
+    jsonData:
+      database: olist
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+      maxOpenConns: 10
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+      timeInterval: 1d
+    secureJsonData:
+      password: grafana_ro
